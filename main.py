@@ -1,11 +1,16 @@
 import os
 import json 
 
+def clear_screen():
+    os.system('cls' if os.name == 'nt' else 'clear')
+
 def add_task(tasks, title):
     if tasks:
-        new_id = tasks[-1]["id"] + 1
+        max_id = max(task['id'] for task in tasks)
+        new_id = max_id + 1
     else:
         new_id = 1
+        
     task = {
         "id": new_id,
         "title": title,
@@ -14,30 +19,38 @@ def add_task(tasks, title):
     tasks.append(task)
     return tasks
 
-def view_tasks(tasks):
+def view_tasks(tasks, message="Your Tasks"):
     if not tasks:
-        print("No tasks yet")
+        print("\n--- No tasks found ---")
         return
-    print("\n -------- Your Tasks ------")
+    print(f"\n -------- {message} ------")
     for task in tasks:
         status = "[x]" if task["completed"] else "[ ]"
         print(f"{status} {task['id']}. {task['title']}")
+    print("-" * 30)
+
+def search_tasks(tasks):
+    query = input("Search for: ").lower()
+    results = [t for t in tasks if query in t['title'].lower()]
+    view_tasks(results, message=f"Search results for '{query}'")
 
 def mark_as_done(tasks, task_id):
     for task in tasks:
         if task["id"] == task_id:
             task["completed"] = True
-            print(f"Task {task_id} marked as done")
+            print(f"✔ Task {task_id} marked as done")
             return True
     print("Task not found")
+    return False
 
 def delete_task(tasks, task_id):
     for i, task in enumerate(tasks):
         if task["id"] == task_id:
             tasks.pop(i)
-            print(f"Task {task_id} deleted")
+            print(f"🗑 Task {task_id} deleted")
             return True
     print("Task not found")
+    return False
 
 def save_tasks(tasks, filename="tasks.json"):
     with open(filename, "w") as f:
@@ -46,64 +59,63 @@ def save_tasks(tasks, filename="tasks.json"):
 def load_tasks(filename="tasks.json"):
     if os.path.exists(filename):
         with open(filename, "r") as f:
-            tasks = json.load(f)
-        return tasks
+            return json.load(f)
     return []
-
 
 def main():
     tasks = load_tasks()
-
-    if tasks:
-        print("Loaded previous tasks:")
-        view_tasks(tasks)
+    clear_screen()
+    print("Welcome to CLI Task Manager!")
 
     while True:
-        print("\n1.Add Task")
-        print("2.See Tasks")
-        print("3.Mark task as done")
-        print("4.Delete task")
-        print("5.Exit")
+        print("\nMain Menu:")
+        print("1. Add Task")
+        print("2. See All Tasks")
+        print("3. Mark Task as Done")
+        print("4. Delete Task")
+        print("5. Search Tasks")
+        print("6. Exit")
 
-        choice = input("Choose: ")
+        choice = input("\nChoose (1-6): ")
 
         if not choice.isdigit():
-            print("Enter valid number")
-            return
-        else:
-            choice = int(choice)
+            print("Invalid input! Please enter a number.")
+            continue 
+        
+        choice = int(choice)
 
         match choice:
             case 1:
-                task = input("Enter task: ")
-                add_task(tasks, task)
+                task_title = input("Enter task title: ")
+                add_task(tasks, task_title)
                 save_tasks(tasks)
                 print("Task added successfully")
             case 2:
+                clear_screen()
                 view_tasks(tasks)
             case 3:
-                print("\nAll tasks:")
                 view_tasks(tasks)
-                task_id = input("Enter which task you want mark as done: ")
+                task_id = input("Enter ID to mark as done: ")
                 if task_id.isdigit():
                     if mark_as_done(tasks, int(task_id)):
                         save_tasks(tasks)
                 else:
-                    print("Enter valid number")
+                    print("Invalid ID format")
             case 4:
-                print("\nAll tasks:")
                 view_tasks(tasks)
-                task_id = input("Enter which task you want to delete: ")
+                task_id = input("Enter ID to delete: ")
                 if task_id.isdigit():    
                     if delete_task(tasks, int(task_id)):
                         save_tasks(tasks)
                 else:
-                    print("Enter valid task id")
+                    print("Invalid ID format")
             case 5:
-                print("\nGoodbye!")
+                search_tasks(tasks)
+            case 6:
+                print("\nSaving and exiting. Goodbye!")
                 break
             case _:
-                print("Enter valid number(1-5)")
+                print("Invalid choice, please select 1-6")
 
 if __name__ == "__main__":
     main()
